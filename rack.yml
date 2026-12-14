@@ -1,0 +1,53 @@
+# Source of truth for the lab rack.
+# Ansible (ansible/inventory.py), rackctl and the tests all read this file,
+# so a server only has to be described once.
+#
+# Units are numbered from the bottom of the rack, like a real one:
+# "unit" is the lowest U the device occupies, "height_u" is how many it takes.
+
+rack:
+  name: LAB-R01
+  site: home-lab
+  height_u: 12
+
+devices:
+  # The switch is only documented here. In the lab it is the Docker network.
+  - name: sw01
+    kind: switch
+    unit: 12
+    height_u: 1
+    serial: LAB-SW-0001
+
+  - name: lb01
+    kind: server
+    role: lb
+    unit: 9
+    height_u: 1
+    serial: LAB-SV-0001
+    ip: 10.42.0.10
+    ssh_port: 2210   # lab only: sshd is forwarded to this port on localhost
+
+  - name: web01
+    kind: server
+    role: web
+    unit: 7
+    height_u: 1
+    serial: LAB-SV-0002
+    ip: 10.42.0.11
+    ssh_port: 2211
+
+  - name: web02
+    kind: server
+    role: web
+    unit: 6
+    height_u: 1
+    serial: LAB-SV-0003
+    ip: 10.42.0.12
+    ssh_port: 2212
+
+  # Prometheus and Grafana. Runs from docker-compose.yml, not managed by Ansible.
+  - name: mon01
+    kind: appliance
+    unit: 2
+    height_u: 2
+    serial: LAB-MN-0001

@@ -1,0 +1,81 @@
+# The lab rack: three servers on one "switch" (the rack network), plus the
+# monitoring box. Every port is bound to localhost only.
+
+# Settings shared by all three servers.
+x-server: &server
+  build: ./node
+  # systemd needs to manage cgroups, and the NIC drill needs to take a link
+  # down. Fine for a lab on a laptop, not something to copy into production.
+  privileged: true
+  tmpfs:
+    - /run
+    - /run/lock
+    - /tmp
+    - /data:size=64m   # small data disk, so filling it up is quick and harmless
+  # "docker compose up --wait" returns once sshd is running on every server.
+  healthcheck:
+    test: ["CMD", "systemctl", "is-active", "--quiet", "ssh"]
+    interval: 2s
+    retries: 30
+
+services:
+  lb01:
+    <<: *server
+    hostname: lb01
+    networks:
+      rack:
+        ipv4_address: 10.42.0.10
+    ports:
+      - "127.0.0.1:2210:22"
+      - "127.0.0.1:8080:80"
+
+  web01:
+    <<: *server
+    hostname: web01
+    networks:
+      rack:
+        ipv4_address: 10.42.0.11
+    ports:
+      - "127.0.0.1:2211:22"
+
+  web02:
+    <<: *server
+    hostname: web02
+    networks:
+      rack:
+        ipv4_address: 10.42.0.12
+    ports:
+      - "127.0.0.1:2212:22"
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    networks:
+      rack:
+        ipv4_address: 10.42.0.5
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  grafana:
+    image: grafana/grafana:13.3.3
+    environment:
+      # No login screen in the lab: anyone on localhost can view dashboards.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/rack.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      rack:
+        ipv4_address: 10.42.0.6
+    ports:
+      - "127.0.0.1:3000:3000"
+
+networks:
+  rack:
+    ipam:
+      config:
+        - subnet: 10.42.0.0/24

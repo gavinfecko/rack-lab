@@ -1,0 +1,6 @@
+.venv/
+.lab/
+node/authorized_keys
+__pycache__/
+.pytest_cache/
+.ansible/
