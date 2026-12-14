@@ -1,8 +1,10 @@
 ---
+# Always refresh. Skipping it when the cache "looks recent" breaks on a new
+# server: the image ships with an empty package index that has a fresh date.
 - name: Refresh the apt cache
   ansible.builtin.apt:
     update_cache: true
-    cache_valid_time: 3600
+  changed_when: false   # downloading the index does not change the server
 
 - name: Install the tools every server should have
   ansible.builtin.apt:
