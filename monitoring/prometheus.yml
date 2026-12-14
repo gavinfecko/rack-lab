@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  # node_exporter on every server in rack.yml.
+  # tests/test_rackctl.py fails if a server is missing from this list.
+  - job_name: rack
+    static_configs:
+      - targets:
+          - lb01:9100
+          - web01:9100
+          - web02:9100
+    relabel_configs:
+      # Label series "web01" instead of "web01:9100".
+      - source_labels: [__address__]
+        regex: "(.+):9100"
+        target_label: instance

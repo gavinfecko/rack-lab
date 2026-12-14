@@ -1,0 +1,30 @@
+groups:
+  - name: rack
+    rules:
+      - alert: ServerDown
+        expr: up{job="rack"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} is not answering"
+          runbook: runbooks/server-down.md
+
+      # rack_health_status comes from tools/healthcheck.sh: 0 ok, 1 warn, 2 fail.
+      - alert: HealthCheckFailed
+        expr: rack_health_status == 2
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }}: the {{ $labels.check }} check is failing"
+          runbook: runbooks/README.md
+
+      # A check that has stopped running looks exactly like a healthy server.
+      - alert: HealthCheckStale
+        expr: time() - rack_health_last_run_seconds > 300
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: the health check has not run for 5 minutes"
+          runbook: runbooks/service-failed.md
