@@ -1,5 +1,7 @@
 # rack-lab
 
+[![CI](https://github.com/gavinfecko/rack-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/gavinfecko/rack-lab/actions/workflows/ci.yml)
+
 A three-server rack that runs on a laptop, with the tooling I would want on a
 real one: one inventory file as the source of truth, Ansible to configure the
 servers, Prometheus and Grafana to watch them, a health check script for
@@ -141,6 +143,14 @@ Simulated: the servers are containers, not hardware.
 - **Noise hides real failures.** A few systemd units can never work in a
   container, and they sat in the failed list on some servers. They are masked
   in the image so that a failed unit always means something.
+- **"Works on my machine" applies to awk.** The load check passed on macOS
+  and on the Debian servers, then silently did nothing in CI. Ubuntu's awk is
+  gawk, which reserves the word `load`, so my variable name was a fatal error
+  there. CI caught it on the first run.
+- **A freshly built server can look up to date when it is not.** Ansible was
+  told to skip the package index refresh if it was under an hour old. A new
+  image has an empty index with a brand new date, so on a fast CI runner the
+  refresh was skipped and nothing could be installed. It now always refreshes.
 - **A health check can report itself as broken.** The check exits 2 when it
   finds a failure. Left alone, systemd treats that as the check's own unit
   failing, and the next run lists the check as a failed service.
