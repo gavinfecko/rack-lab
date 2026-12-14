@@ -1,0 +1,2 @@
+{{ inventory_hostname }} | {{ rack_name }} U{{ rack_unit }} | serial {{ rack_serial }} | role: {{ group_names | join(', ') }}
+Managed by Ansible. Changes made by hand will be overwritten on the next run.

@@ -1,0 +1,25 @@
+---
+- name: Install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    install_recommends: false
+
+- name: Send requests to the web servers
+  ansible.builtin.template:
+    src: lb.conf.j2
+    dest: /etc/nginx/conf.d/lb.conf
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Remove the default site so it does not shadow the load balancer
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Run nginx now and at boot
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: started
+    enabled: true

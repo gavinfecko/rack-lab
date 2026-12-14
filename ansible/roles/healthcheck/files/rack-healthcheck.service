@@ -1,0 +1,10 @@
+[Unit]
+Description=Rack health check
+
+[Service]
+Type=oneshot
+# node_exporter picks up any *.prom file in this directory.
+ExecStart=/usr/local/bin/rack-healthcheck --prom /var/lib/prometheus/node-exporter/rack_health.prom
+# Exit 1 (warnings) and 2 (failures) are results, not a broken service.
+# Without this the check would report itself as a failed unit.
+SuccessExitStatus=1 2

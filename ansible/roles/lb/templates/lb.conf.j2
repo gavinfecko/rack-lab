@@ -1,0 +1,19 @@
+# One line per server in the "web" group of rack.yml.
+upstream web {
+    # Share the round-robin position between nginx worker processes.
+    # Without this each worker keeps its own, and they all start at the top.
+    zone web 64k;
+{% for host in groups['web'] %}
+    server {{ hostvars[host].rack_ip }}:80 max_fails=1 fail_timeout=10s;
+{% endfor %}
+}
+
+server {
+    listen 80 default_server;
+
+    location / {
+        proxy_pass http://web;
+        # Give up on a dead web server quickly and try the next one.
+        proxy_connect_timeout 2s;
+    }
+}

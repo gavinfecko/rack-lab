@@ -1,0 +1,23 @@
+---
+# Takes freshly imaged servers to a working, monitored web tier.
+# Safe to run again at any time: a second run should change nothing.
+
+- name: Baseline for every server in the rack
+  hosts: all
+  become: true
+  roles:
+    - baseline
+    - node_exporter
+    - healthcheck
+
+- name: Web servers
+  hosts: web
+  become: true
+  roles:
+    - web
+
+- name: Load balancer
+  hosts: lb
+  become: true
+  roles:
+    - lb

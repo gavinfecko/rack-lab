@@ -1,0 +1,29 @@
+---
+- name: Refresh the apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install the tools every server should have
+  ansible.builtin.apt:
+    name:
+      - curl
+      - iputils-ping
+      - less
+    state: present
+    install_recommends: false
+
+- name: Show which server this is at login
+  ansible.builtin.template:
+    src: motd.j2
+    dest: /etc/motd
+    mode: "0644"
+
+- name: Allow key logins only, and never as root
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-rack.conf
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+    mode: "0644"
+  notify: Restart sshd
