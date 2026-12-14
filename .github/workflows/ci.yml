@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: make .venv
+      - run: make lint
+      - run: make test
+
+  # Boots the whole rack on the runner, provisions it, and runs the drills.
+  lab:
+    runs-on: ubuntu-24.04
+    needs: lint-and-unit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: make up
+      - run: make provision
+      - run: make smoke
+      - name: Show server logs if anything failed
+        if: failure()
+        run: |
+          docker compose ps --all
+          for server in lb01 web01 web02; do
+            docker compose exec -T "$server" journalctl --no-pager --lines 40 || true
+          done
