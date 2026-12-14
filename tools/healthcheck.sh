@@ -88,8 +88,9 @@ check_load() {
     load=$(cut -d' ' -f1 "$PROC/loadavg")
     cpus=$(grep -c '^processor' "$PROC/cpuinfo")
     # Load is a decimal and bash only does whole numbers, so awk compares.
-    if awk -v load="$load" -v cpus="$cpus" -v warn="$LOAD_WARN" \
-        'BEGIN { exit !(load > cpus * warn) }'; then
+    # (The awk variable cannot be called "load": gawk reserves that word.)
+    if awk -v load1="$load" -v cpus="$cpus" -v limit="$LOAD_WARN" \
+        'BEGIN { exit !(load1 > cpus * limit) }'; then
         report WARN load "$load on $cpus CPUs"
     else
         report OK load "$load on $cpus CPUs"
